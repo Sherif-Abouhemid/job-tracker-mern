@@ -91,7 +91,9 @@ Open http://localhost:5173.
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | admin@jobtracker.com | Admin@12345 |
-| User (with sample data) | demo@jobtracker.com | Demo@12345 |
+| User | demo@jobtracker.com | Demo@12345 |
+
+On the live website the demo account starts empty.
 
 `npm run seed -- --reset` empties all 4 collections first and starts fresh.
 
@@ -140,6 +142,8 @@ All routes except signup, login, forgot and reset password need the header `Auth
 Import `server/Job_Tracker_API.postman_collection.json` and run the whole collection. Signup and login save the token automatically, and each create request saves its new id for the next requests.
 
 ## Deployment (Vercel)
+
+Live website: https://jobtracker-sage-two.vercel.app (API: https://jobtracker-server.vercel.app)
 
 The repo is deployed as two Vercel projects from the same GitHub repo.
 
