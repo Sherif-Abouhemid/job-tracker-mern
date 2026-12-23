@@ -1,0 +1,7 @@
+How to run the project
+----------------------
+1 - Start the server first (see server folder).
+2 - Open a second terminal in this folder.
+3 - Run "npm install".
+4 - Run "npm run dev".
+5 - Client side is now running at http://localhost:5173

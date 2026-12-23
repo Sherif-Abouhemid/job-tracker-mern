@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-stone-50 text-stone-800 antialiased dark:bg-night-950 dark:text-stone-200;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white border border-stone-200 rounded-xl shadow-soft dark:bg-night-900 dark:border-night-700;
+  }
+  .label {
+    @apply block text-sm font-medium text-stone-600 mb-1 dark:text-stone-400;
+  }
+  .input {
+    @apply w-full px-3 py-2 mb-3 rounded-lg border border-stone-300 bg-white text-stone-800 placeholder-stone-400
+      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+      dark:bg-night-800 dark:border-night-600 dark:text-stone-100 dark:placeholder-stone-500;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition
+      focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  }
+  .btn-secondary {
+    @apply btn bg-white text-stone-700 border border-stone-300 hover:bg-stone-100
+      dark:bg-night-800 dark:text-stone-200 dark:border-night-600 dark:hover:bg-night-700;
+  }
+  .btn-danger {
+    @apply btn bg-rose-600 text-white hover:bg-rose-700;
+  }
+  .icon-btn {
+    @apply inline-flex items-center justify-center w-9 h-9 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-800
+      dark:text-stone-400 dark:hover:bg-night-700 dark:hover:text-stone-100 transition;
+  }
+  .table-wrap {
+    @apply card overflow-x-auto;
+  }
+  .th {
+    @apply py-3 px-4 text-left text-xs font-semibold uppercase tracking-wide text-stone-500 whitespace-nowrap
+      bg-stone-50 border-b border-stone-200 dark:bg-night-800 dark:text-stone-400 dark:border-night-700;
+  }
+  .td {
+    @apply py-3 px-4 text-sm border-b border-stone-100 dark:border-night-700;
+  }
+  .chip {
+    @apply px-3 py-1.5 rounded-full text-sm border transition whitespace-nowrap;
+  }
+  .chip-on {
+    @apply chip bg-brand-600 border-brand-600 text-white;
+  }
+  .chip-off {
+    @apply chip bg-white border-stone-300 text-stone-600 hover:border-brand-400
+      dark:bg-night-800 dark:border-night-600 dark:text-stone-300;
+  }
+  .muted {
+    @apply text-stone-500 dark:text-stone-400;
+  }
+}
