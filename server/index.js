@@ -10,10 +10,22 @@ const interviewRouter = require("./Routers/interview");
 const adminRouter = require("./Routers/admin");
 const port = process.env.PORT || 4000;
 
-connection();
 app.use(cors());
 
 app.use(express.json());
+
+// make sure the database is connected before every request
+// (on Vercel the server can sleep and lose its connection, so connecting once at the start is not enough)
+app.use(async (req, res, next) => {
+  try {
+    await connection();
+    next();
+  } catch (error) {
+    console.error('Failed to connect to the database', error);
+    res.status(500).send({ message: 'Could not connect to the database, please try again' });
+  }
+});
+
 app.use("/users", userRouter);
 app.use("/companies", companyRouter);
 app.use("/applications", applicationRouter);
