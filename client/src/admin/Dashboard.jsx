@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { Users, Building2, Briefcase, CalendarDays, Search, Pencil, Trash2, UserPlus } from 'lucide-react';
 import axios from 'axios';
 import PageHeader from '../components/PageHeader';
+import Select from '../components/Select';
 import Modal from '../components/Modal';
 import StatusBadge, { statusDot } from '../components/StatusBadge';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { formatDate, initials, STATUSES, errorMessage, showMessage } from '../utils';
+import { formatDate, initials, STATUSES, errorMessage, showMessage, handleInvalid } from '../utils';
 
 const emptyUser = { name: '', email: '', password: '', role: 'user' };
 
@@ -233,7 +234,7 @@ const Dashboard = () => {
       )}
 
       <Modal open={adding} title="Create user" onClose={() => setAdding(false)}>
-        <form onSubmit={addUser}>
+        <form onSubmit={addUser} onInvalidCapture={handleInvalid}>
           <label className="label">Name</label>
           <input type="text" name="name" value={newUser.name} onChange={handleChange} required className="input" />
           <label className="label">Email</label>
@@ -241,10 +242,7 @@ const Dashboard = () => {
           <label className="label">Password</label>
           <input type="password" name="password" value={newUser.password} onChange={handleChange} placeholder="At least 8 characters" required className="input" />
           <label className="label">Role</label>
-          <select name="role" value={newUser.role} onChange={handleChange} className="input">
-            <option value="user">User</option>
-            <option value="admin">Admin</option>
-          </select>
+          <Select name="role" value={newUser.role} onChange={handleChange} options={[{ value: 'user', label: 'User' }, { value: 'admin', label: 'Admin' }]} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setAdding(false)} className="btn-secondary">Cancel</button>
             <button type="submit" className="btn-primary">Create user</button>

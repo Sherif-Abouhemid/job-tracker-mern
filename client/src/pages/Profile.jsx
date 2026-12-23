@@ -5,7 +5,7 @@ import axios from 'axios'
 import PageHeader from '../components/PageHeader'
 import StatusBadge from '../components/StatusBadge'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { initials, errorMessage, showMessage } from '../utils'
+import { initials, errorMessage, showMessage, handleInvalid } from '../utils'
 
 const Profile = () => {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' })
@@ -77,7 +77,7 @@ const Profile = () => {
         </div>
       </div>
 
-      <form onSubmit={saveProfile} className="card p-6">
+      <form onSubmit={saveProfile} onInvalidCapture={handleInvalid} className="card p-6">
         <h2 className="font-semibold mb-4">Account details</h2>
         <div className="grid sm:grid-cols-2 gap-x-4">
           <div>

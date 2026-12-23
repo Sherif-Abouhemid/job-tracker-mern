@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { errorMessage, showMessage } from '../utils';
+import { errorMessage, showMessage, handleInvalid } from '../utils';
 import PageHeader from '../components/PageHeader';
 
 const UpdateCompany = () => {
@@ -45,7 +45,7 @@ const UpdateCompany = () => {
   return (
     <div className="max-w-xl">
       <PageHeader title="Update company" subtitle={name} />
-      <form onSubmit={updateCompany} className="card p-6">
+      <form onSubmit={updateCompany} onInvalidCapture={handleInvalid} className="card p-6">
         <label className="label">Name *</label>
         <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="input" />
         <label className="label">Industry</label>

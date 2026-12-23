@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, MailCheck } from 'lucide-react'
 import axios from 'axios'
-import { errorMessage } from '../utils'
+import { errorMessage, handleInvalid } from '../utils'
 import AuthShell from '../components/AuthShell'
 import FormError from '../components/FormError'
 
@@ -48,7 +48,7 @@ const ForgotPassword = () => {
 
   return (
     <AuthShell title="Forgot your password?" subtitle="Enter your email and we will send you a link to choose a new one.">
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} onInvalidCapture={handleInvalid}>
         <FormError text={error} />
         <label className="label">Email</label>
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required className="input" />

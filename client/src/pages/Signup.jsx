@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import axios from 'axios'
-import { errorMessage } from '../utils'
+import { errorMessage, handleInvalid } from '../utils'
 import AuthShell from '../components/AuthShell'
 import FormError from '../components/FormError'
 import GoogleButton from '../components/GoogleButton'
@@ -45,7 +45,7 @@ const Signup = () => {
 
   return (
     <AuthShell title="Create your account" subtitle="Start tracking your applications in under a minute.">
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} onInvalidCapture={handleInvalid}>
         <FormError text={error} />
         <label className="label">Full name</label>
         <input type="text" name="name" value={form.name} onChange={handleChange} placeholder="Your name" required className="input" />

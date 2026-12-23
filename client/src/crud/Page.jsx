@@ -9,7 +9,7 @@ import DetailList from '../components/DetailList';
 import EmptyState from '../components/EmptyState';
 import ApplicationForm from '../components/ApplicationForm';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { formatDate, STATUSES, errorMessage, showMessage } from '../utils';
+import { formatDate, STATUSES, errorMessage, showMessage, localDateKey } from '../utils';
 
 // Applications CRUD page (same idea as Page.jsx in Lab 11 / Lab 12)
 const Page = () => {
@@ -78,7 +78,7 @@ const Page = () => {
       const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `applications-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `applications-${localDateKey()}.csv`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {

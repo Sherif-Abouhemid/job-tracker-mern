@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { STATUSES } from '../utils';
+import { STATUSES, localDateKey, handleInvalid } from '../utils';
+import Select from './Select';
+import CompanyInput from './CompanyInput';
+import DatePicker from './DatePicker';
 
 export const emptyApplication = {
   companyName: '',
@@ -8,14 +11,15 @@ export const emptyApplication = {
   status: 'applied',
   location: '',
   salary: '',
-  appliedDate: new Date().toISOString().slice(0, 10),
+  appliedDate: '',
   notes: '',
 };
 
 // form used to create and update an application.
 // the company is typed as text: an existing company is reused, a new one is created
-const ApplicationForm = ({ initial = emptyApplication, onSubmit, submitText = 'Save', onCancel }) => {
-  const [form, setForm] = useState(initial);
+const ApplicationForm = ({ initial, onSubmit, submitText = 'Save', onCancel }) => {
+  // a new application starts with today's date (in the user's own time zone)
+  const [form, setForm] = useState(initial || { ...emptyApplication, appliedDate: localDateKey() });
   const [companies, setCompanies] = useState([]);
   const [saving, setSaving] = useState(false);
 
@@ -49,14 +53,11 @@ const ApplicationForm = ({ initial = emptyApplication, onSubmit, submitText = 'S
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} onInvalidCapture={handleInvalid}>
       <div className="grid sm:grid-cols-2 gap-x-4">
         <div>
           <label className="label">Company *</label>
-          <input list="company-list" name="companyName" value={form.companyName} onChange={handleChange} placeholder="e.g. Vodafone Egypt" required className="input" autoComplete="off" />
-          <datalist id="company-list">
-            {companies.map((c) => <option key={c._id} value={c.name} />)}
-          </datalist>
+          <CompanyInput name="companyName" value={form.companyName} onChange={handleChange} options={companies.map((c) => c.name)} placeholder="e.g. Vodafone Egypt" required />
         </div>
         <div>
           <label className="label">Position *</label>
@@ -64,13 +65,11 @@ const ApplicationForm = ({ initial = emptyApplication, onSubmit, submitText = 'S
         </div>
         <div>
           <label className="label">Status</label>
-          <select name="status" value={form.status} onChange={handleChange} className="input capitalize">
-            {STATUSES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
-          </select>
+          <Select name="status" value={form.status} onChange={handleChange} options={STATUSES.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }))} />
         </div>
         <div>
           <label className="label">Applied on</label>
-          <input type="date" name="appliedDate" value={form.appliedDate} onChange={handleChange} className="input" />
+          <DatePicker name="appliedDate" value={form.appliedDate} onChange={handleChange} />
         </div>
         <div>
           <label className="label">Location</label>

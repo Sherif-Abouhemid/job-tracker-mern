@@ -39,3 +39,38 @@ export const errorMessage = (error) =>
 export const showMessage = (text, type = 'success') => {
   window.dispatchEvent(new CustomEvent('show-message', { detail: { text, type } }));
 };
+
+// today's date as "YYYY-MM-DD" in the user's own time zone
+// (toISOString() uses UTC, which is still "yesterday" after midnight in Cairo)
+export const localDateKey = (date = new Date()) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+// name of the field next to an input (the text of its <label>)
+const findLabel = (field) => {
+  for (let node = field; node && node !== field.form; node = node.parentElement) {
+    for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+      if (prev.tagName === 'LABEL') return prev.textContent.replace('*', '').trim();
+    }
+  }
+  return 'This field';
+};
+
+// shows our own message instead of the browser's "Please fill out this field" bubble
+// used on every form: <form onSubmit={...} onInvalidCapture={handleInvalid}>
+let lastInvalid = 0;
+export const handleInvalid = (e) => {
+  e.preventDefault();
+  if (Date.now() - lastInvalid < 300) return; // only talk about the first wrong field
+  lastInvalid = Date.now();
+  const field = e.target;
+  const label = findLabel(field);
+  let text = field.validationMessage;
+  if (field.validity.valueMissing) text = `${label} is required`;
+  else if (field.validity.typeMismatch) text = `Please enter a valid ${label.toLowerCase()}`;
+  else if (field.validity.tooShort) text = `${label} must be at least ${field.minLength} characters`;
+  else if (field.validity.rangeUnderflow) text = `${label} can't be less than ${field.min}`;
+  field.focus();
+  showMessage(text, 'error');
+};

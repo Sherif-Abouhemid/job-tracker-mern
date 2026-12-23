@@ -62,3 +62,70 @@
     @apply text-stone-500 dark:text-stone-400;
   }
 }
+
+/* ---------- make the browser's own parts follow our theme ---------- */
+@layer base {
+  /* tells the browser to draw its own parts (scrollbars, text area grip) light or dark */
+  html {
+    color-scheme: light;
+    accent-color: theme('colors.brand.600');
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  ::selection {
+    background: theme('colors.brand.200');
+    color: theme('colors.stone.900');
+  }
+
+  /* thin brown-grey scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.stone.300') transparent;
+  }
+  .dark * {
+    scrollbar-color: theme('colors.night.600') transparent;
+  }
+
+  /* hide the small up/down arrows inside number boxes */
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* when the browser fills in a saved email or password, keep our colours instead of blue/yellow */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: theme('colors.stone.800');
+    box-shadow: 0 0 0 1000px #fff inset;
+    caret-color: theme('colors.stone.800');
+    transition: background-color 9999s;
+  }
+  .dark input:-webkit-autofill,
+  .dark input:-webkit-autofill:hover,
+  .dark input:-webkit-autofill:focus {
+    -webkit-text-fill-color: theme('colors.stone.100');
+    box-shadow: 0 0 0 1000px theme('colors.night.800') inset;
+    caret-color: theme('colors.stone.100');
+  }
+}
+
+@layer components {
+  /* a red border on a field the user left wrong */
+  .input:user-invalid {
+    @apply border-rose-400 dark:border-rose-500;
+  }
+  /* one row in a drop-down list (Select, CompanyInput) */
+  .menu-item {
+    @apply flex items-center justify-between gap-2 w-full px-3 py-2 rounded-lg text-sm cursor-pointer select-none;
+  }
+  .menu-item-active {
+    @apply bg-brand-50 text-brand-800 dark:bg-night-700 dark:text-white;
+  }
+}

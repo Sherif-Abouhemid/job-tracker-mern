@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { GripVertical, MapPin, Plus, Pencil } from 'lucide-react';
 import axios from 'axios';
 import PageHeader from '../components/PageHeader';
+import Select from '../components/Select';
 import { statusDot } from '../components/StatusBadge';
 import { relativeDay, STATUSES, errorMessage, showMessage } from '../utils';
 
@@ -112,14 +113,13 @@ const Board = () => {
                       <Link to={`/update/${a._id}`} className="text-stone-400 hover:text-brand-600" title="Edit"><Pencil className="w-3.5 h-3.5" /></Link>
                     </div>
                     {/* phones cannot drag, so they get a small menu */}
-                    <select
+                    <Select
+                      small
+                      className="md:hidden mt-2"
                       value={a.status}
                       onChange={(e) => moveTo(a._id, e.target.value)}
-                      className="md:hidden mt-2 w-full text-xs rounded-md border border-stone-200 dark:border-night-600 bg-transparent px-2 py-1"
-                      aria-label="Move to"
-                    >
-                      {STATUSES.map((s) => <option key={s} value={s}>Move to {s}</option>)}
-                    </select>
+                      options={STATUSES.map((s) => ({ value: s, label: `Move to ${s}` }))}
+                    />
                   </article>
                 ))}
                 {cards.length === 0 && <p className="muted text-xs text-center py-6">Drop cards here</p>}

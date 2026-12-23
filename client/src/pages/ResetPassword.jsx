@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import axios from 'axios'
-import { errorMessage } from '../utils'
+import { errorMessage, handleInvalid } from '../utils'
 import AuthShell from '../components/AuthShell'
 import FormError from '../components/FormError'
 
@@ -36,7 +36,7 @@ const ResetPassword = () => {
 
   return (
     <AuthShell title="Choose a new password" subtitle="Pick something you have not used before.">
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} onInvalidCapture={handleInvalid}>
         <FormError text={error} />
         <label className="label">New password</label>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" required className="input" />

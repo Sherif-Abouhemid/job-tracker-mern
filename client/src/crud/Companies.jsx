@@ -7,7 +7,7 @@ import Modal from '../components/Modal';
 import EmptyState from '../components/EmptyState';
 import StatusBadge, { statusDot } from '../components/StatusBadge';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { formatDate, initials, STATUSES, errorMessage, showMessage } from '../utils';
+import { formatDate, initials, STATUSES, errorMessage, showMessage, handleInvalid } from '../utils';
 
 const emptyCompany = { name: '', industry: '', location: '', website: '', notes: '' };
 
@@ -135,7 +135,7 @@ const Companies = () => {
       )}
 
       <Modal open={adding} title="Add company" onClose={() => setAdding(false)}>
-        <form onSubmit={addCompany}>
+        <form onSubmit={addCompany} onInvalidCapture={handleInvalid}>
           <label className="label">Name *</label>
           <input type="text" name="name" value={newCompany.name} onChange={handleChange} placeholder="e.g. Instabug" required className="input" />
           <label className="label">Industry</label>

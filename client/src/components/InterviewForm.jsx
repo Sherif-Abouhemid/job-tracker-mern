@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import Select from './Select';
+import DatePicker from './DatePicker';
+import { handleInvalid, localDateKey } from '../utils';
 
 // turns a saved date into the value a datetime-local input needs (local time)
 export const toInputDate = (date) => {
@@ -35,6 +38,19 @@ const InterviewForm = ({ initial = emptyInterview, onSubmit, submitText = 'Save'
     setForm({ ...form, [name]: value });
   };
 
+  // the date and the time are picked separately, then joined as "2026-12-24T10:30"
+  const day = form.date.slice(0, 10);
+  const time = form.date.slice(11, 16);
+  const changeDay = (e) => setForm({ ...form, date: `${e.target.value}T${time || '10:00'}` });
+  const changeTime = (e) => setForm({ ...form, date: `${day || localDateKey()}T${e.target.value}` });
+
+  // every 15 minutes, shown like "10:30 AM"
+  const times = [];
+  for (let m = 0; m < 24 * 60; m += 15) times.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  if (time && !times.includes(time)) times.push(time);
+  times.sort();
+  const timeOptions = times.map((t) => ({ value: t, label: new Date(`2000-01-01T${t}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) }));
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -47,14 +63,16 @@ const InterviewForm = ({ initial = emptyInterview, onSubmit, submitText = 'Save'
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} onInvalidCapture={handleInvalid}>
       <label className="label">Application *</label>
-      <select name="application" value={form.application} onChange={handleChange} required className="input">
-        <option value="">Choose an application</option>
-        {applications.map((a) => (
-          <option key={a._id} value={a._id}>{a.company?.name} · {a.position}</option>
-        ))}
-      </select>
+      <Select
+        name="application"
+        value={form.application}
+        onChange={handleChange}
+        options={applications.map((a) => ({ value: a._id, label: `${a.company?.name} · ${a.position}` }))}
+        placeholder="Choose an application"
+        required
+      />
       <div className="grid sm:grid-cols-2 gap-x-4">
         <div>
           <label className="label">Round *</label>
@@ -62,23 +80,18 @@ const InterviewForm = ({ initial = emptyInterview, onSubmit, submitText = 'Save'
         </div>
         <div>
           <label className="label">Date and time *</label>
-          <input type="datetime-local" name="date" value={form.date} onChange={handleChange} required className="input" />
+          <div className="grid grid-cols-[1fr_8.5rem] gap-2">
+            <DatePicker name="date" value={day} onChange={changeDay} required />
+            <Select name="time" value={time} onChange={changeTime} options={timeOptions} placeholder="Time" startAt="10:00" required />
+          </div>
         </div>
         <div>
           <label className="label">Type</label>
-          <select name="type" value={form.type} onChange={handleChange} className="input">
-            <option value="online">Online</option>
-            <option value="phone">Phone</option>
-            <option value="onsite">Onsite</option>
-          </select>
+          <Select name="type" value={form.type} onChange={handleChange} options={[{ value: 'online', label: 'Online' }, { value: 'phone', label: 'Phone' }, { value: 'onsite', label: 'Onsite' }]} />
         </div>
         <div>
           <label className="label">Result</label>
-          <select name="result" value={form.result} onChange={handleChange} className="input">
-            <option value="pending">Pending</option>
-            <option value="passed">Passed</option>
-            <option value="failed">Failed</option>
-          </select>
+          <Select name="result" value={form.result} onChange={handleChange} options={[{ value: 'pending', label: 'Pending' }, { value: 'passed', label: 'Passed' }, { value: 'failed', label: 'Failed' }]} />
         </div>
       </div>
       <label className="label">Interviewer</label>
