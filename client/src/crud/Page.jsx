@@ -8,7 +8,8 @@ import Modal from '../components/Modal';
 import DetailList from '../components/DetailList';
 import EmptyState from '../components/EmptyState';
 import ApplicationForm from '../components/ApplicationForm';
-import { formatDate, STATUSES, errorMessage } from '../utils';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { formatDate, STATUSES, errorMessage, showMessage } from '../utils';
 
 // Applications CRUD page (same idea as Page.jsx in Lab 11 / Lab 12)
 const Page = () => {
@@ -16,6 +17,7 @@ const Page = () => {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [viewing, setViewing] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(params.get('new') === '1');
@@ -33,7 +35,7 @@ const Page = () => {
       });
       setApplications(response.data.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     } finally {
       setLoaded(true);
     }
@@ -45,8 +47,9 @@ const Page = () => {
       const response = await axios.post('/applications/create', form);
       setApplications([response.data, ...applications]);
       closeAdd();
+      showMessage('Application added');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -56,14 +59,15 @@ const Page = () => {
   };
 
   // DELETE
-  const deleteApplication = async (application) => {
-    const ok = window.confirm(`Delete "${application.position}" at ${application.company?.name}? Its interviews will be deleted too.`);
-    if (!ok) return;
+  const deleteApplication = async () => {
+    const application = toDelete;
+    setToDelete(null);
     try {
       await axios.delete(`/applications/deleteapplication/${application._id}`);
       setApplications(applications.filter((a) => a._id !== application._id));
+      showMessage('Application deleted');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -78,7 +82,7 @@ const Page = () => {
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -135,7 +139,7 @@ const Page = () => {
                   <td className="td text-right whitespace-nowrap">
                     <button onClick={() => setViewing(application)} className="icon-btn" title="View"><Eye className="w-4 h-4" /></button>
                     <Link to={`/update/${application._id}`} className="icon-btn" title="Update"><Pencil className="w-4 h-4" /></Link>
-                    <button onClick={() => deleteApplication(application)} className="icon-btn hover:!text-rose-600" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => setToDelete(application)} className="icon-btn hover:!text-rose-600" title="Delete"><Trash2 className="w-4 h-4" /></button>
                   </td>
                 </tr>
               ))}
@@ -169,6 +173,14 @@ const Page = () => {
           </>
         )}
       </Modal>
+      <ConfirmDialog
+        open={!!toDelete}
+        title="Delete application?"
+        text={toDelete && `"${toDelete.position}" at ${toDelete.company?.name} will be deleted, together with its interviews.`}
+        confirmLabel="Delete"
+        onConfirm={deleteApplication}
+        onCancel={() => setToDelete(null)}
+      />
     </div>
   );
 };

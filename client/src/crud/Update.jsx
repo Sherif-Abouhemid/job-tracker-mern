@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { errorMessage } from '../utils';
+import { errorMessage, showMessage } from '../utils';
 import PageHeader from '../components/PageHeader';
 import ApplicationForm from '../components/ApplicationForm';
 
@@ -20,7 +20,7 @@ const Update = () => {
       const response = await axios.get(`/applications/getapplication/${id}`);
       setApplication(response.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -38,9 +38,10 @@ const Update = () => {
   const updateApplication = async (data) => {
     try {
       await axios.put(`/applications/updateapplication/${id}`, data);
+      showMessage('Application updated');
       navigate('/crud');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 

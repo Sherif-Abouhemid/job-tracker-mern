@@ -8,7 +8,8 @@ import Modal from '../components/Modal';
 import DetailList from '../components/DetailList';
 import EmptyState from '../components/EmptyState';
 import InterviewForm from '../components/InterviewForm';
-import { formatDateTime, relativeDay, daysUntil, errorMessage } from '../utils';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { formatDateTime, relativeDay, daysUntil, errorMessage, showMessage } from '../utils';
 
 const typeIcon = { online: Video, phone: Phone, onsite: Building };
 const label = (i) => `${i.application?.company?.name || ''} · ${i.application?.position || ''}`;
@@ -20,6 +21,7 @@ const Interviews = () => {
   const [tab, setTab] = useState('upcoming');
   const [adding, setAdding] = useState(false);
   const [viewing, setViewing] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
   useEffect(() => {
@@ -31,7 +33,7 @@ const Interviews = () => {
       const response = await axios.get('/interviews/getallinterviews');
       setInterviews(response.data.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -43,20 +45,22 @@ const Interviews = () => {
       await axios.post('/interviews/create', data);
       setAdding(false);
       fetchInterviews();
+      showMessage('Interview added');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
   // DELETE
-  const deleteInterview = async (interview) => {
-    const ok = window.confirm(`Delete the ${interview.round} for ${label(interview)}?`);
-    if (!ok) return;
+  const deleteInterview = async () => {
+    const interview = toDelete;
+    setToDelete(null);
     try {
       await axios.delete(`/interviews/deleteinterview/${interview._id}`);
       setInterviews(interviews.filter((i) => i._id !== interview._id));
+      showMessage('Interview deleted');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -76,7 +80,7 @@ const Interviews = () => {
     <>
       <button onClick={() => setViewing(i)} className="icon-btn" title="View"><Eye className="w-4 h-4" /></button>
       <Link to={`/interviews/update/${i._id}`} className="icon-btn" title="Update"><Pencil className="w-4 h-4" /></Link>
-      <button onClick={() => deleteInterview(i)} className="icon-btn hover:!text-rose-600" title="Delete"><Trash2 className="w-4 h-4" /></button>
+      <button onClick={() => setToDelete(i)} className="icon-btn hover:!text-rose-600" title="Delete"><Trash2 className="w-4 h-4" /></button>
     </>
   );
 
@@ -205,6 +209,14 @@ const Interviews = () => {
           </>
         )}
       </Modal>
+      <ConfirmDialog
+        open={!!toDelete}
+        title="Delete interview?"
+        text={toDelete && `The ${toDelete.round} for ${label(toDelete)} will be deleted.`}
+        confirmLabel="Delete"
+        onConfirm={deleteInterview}
+        onCancel={() => setToDelete(null)}
+      />
     </div>
   );
 };

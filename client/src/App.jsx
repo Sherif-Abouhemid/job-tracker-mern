@@ -5,9 +5,12 @@ import { AdminDashboard, UpdateUser } from "./admin"
 import PublicLayout from "./components/PublicLayout";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Toast from "./components/Toast";
 
 const App = () => {
   return (
+    <>
+    <Toast />
     <Routes>
       {/* pages anyone can open */}
       <Route element={<PublicLayout />}>
@@ -36,6 +39,7 @@ const App = () => {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
 

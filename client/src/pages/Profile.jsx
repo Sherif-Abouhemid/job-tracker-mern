@@ -4,11 +4,13 @@ import { Trash2 } from 'lucide-react'
 import axios from 'axios'
 import PageHeader from '../components/PageHeader'
 import StatusBadge from '../components/StatusBadge'
-import { initials, errorMessage } from '../utils'
+import ConfirmDialog from '../components/ConfirmDialog'
+import { initials, errorMessage, showMessage } from '../utils'
 
 const Profile = () => {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' })
   const [role, setRole] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -22,7 +24,7 @@ const Profile = () => {
       setForm({ name: response.data.name, email: response.data.email, password: '', confirmPassword: '' })
       setRole(response.data.role)
     } catch (err) {
-      alert(errorMessage(err))
+      showMessage(errorMessage(err), 'error')
     }
   }
 
@@ -35,31 +37,30 @@ const Profile = () => {
   const saveProfile = async (e) => {
     e.preventDefault()
     if (form.password && form.password !== form.confirmPassword) {
-      return alert('Passwords do not match')
+      return showMessage('Passwords do not match', 'error')
     }
     try {
       const data = { name: form.name, email: form.email }
       if (form.password) data.password = form.password
       const response = await axios.put('/users/updateprofile', data)
       localStorage.setItem('user', JSON.stringify(response.data.user))
-      alert('Profile updated successfully')
+      showMessage('Your profile was updated')
       setForm({ ...form, password: '', confirmPassword: '' })
     } catch (err) {
-      alert(errorMessage(err))
+      showMessage(errorMessage(err), 'error')
     }
   }
 
   // DELETE
   const deleteAccount = async () => {
-    const ok = window.confirm('Your account and all of your companies, applications and interviews will be deleted. This cannot be undone.')
-    if (!ok) return
+    setConfirmDelete(false)
     try {
       await axios.delete('/users/deleteprofile')
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       navigate('/')
     } catch (err) {
-      alert(errorMessage(err))
+      showMessage(errorMessage(err), 'error')
     }
   }
 
@@ -104,8 +105,17 @@ const Profile = () => {
       <div className="card p-6 mt-6 border-rose-200 dark:border-rose-900">
         <h2 className="font-semibold text-rose-600">Danger zone</h2>
         <p className="muted text-sm mt-1 mb-4">Deleting your account also deletes all your companies, applications and interviews.</p>
-        <button onClick={deleteAccount} className="btn-danger"><Trash2 className="w-4 h-4" /> Delete my account</button>
+        <button onClick={() => setConfirmDelete(true)} className="btn-danger"><Trash2 className="w-4 h-4" /> Delete my account</button>
       </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete your account?"
+        text="Your account and all of your companies, applications and interviews will be deleted. This cannot be undone."
+        confirmLabel="Delete my account"
+        onConfirm={deleteAccount}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { errorMessage } from '../utils';
+import { errorMessage, showMessage } from '../utils';
 import PageHeader from '../components/PageHeader';
 import InterviewForm, { toInputDate } from '../components/InterviewForm';
 
@@ -19,7 +19,7 @@ const UpdateInterview = () => {
       const response = await axios.get(`/interviews/getinterview/${id}`);
       setInterview(response.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -37,9 +37,10 @@ const UpdateInterview = () => {
   const updateInterview = async (data) => {
     try {
       await axios.put(`/interviews/updateinterview/${id}`, data);
+      showMessage('Interview updated');
       navigate('/interviews');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 

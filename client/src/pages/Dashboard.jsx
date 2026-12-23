@@ -4,7 +4,7 @@ import { Briefcase, CalendarClock, Trophy, TrendingUp, ArrowRight, Bell, Plus } 
 import axios from 'axios'
 import PageHeader from '../components/PageHeader'
 import StatusBadge, { statusDot } from '../components/StatusBadge'
-import { formatDate, formatDateTime, relativeDay, daysUntil, STATUSES, errorMessage } from '../utils'
+import { formatDate, formatDateTime, relativeDay, daysUntil, STATUSES, errorMessage, showMessage } from '../utils'
 
 const greeting = () => {
   const h = new Date().getHours()
@@ -25,7 +25,7 @@ const Dashboard = () => {
       const response = await axios.get('/users/dashboard')
       setData(response.data)
     } catch (err) {
-      alert(errorMessage(err))
+      showMessage(errorMessage(err), 'error')
     }
   }
 

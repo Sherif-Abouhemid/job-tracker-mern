@@ -4,7 +4,7 @@ import { GripVertical, MapPin, Plus, Pencil } from 'lucide-react';
 import axios from 'axios';
 import PageHeader from '../components/PageHeader';
 import { statusDot } from '../components/StatusBadge';
-import { relativeDay, STATUSES, errorMessage } from '../utils';
+import { relativeDay, STATUSES, errorMessage, showMessage } from '../utils';
 
 const columnInfo = {
   applied: 'Waiting for a reply',
@@ -28,7 +28,7 @@ const Board = () => {
       const response = await axios.get('/applications/getallapplications');
       setApplications(response.data.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -42,7 +42,7 @@ const Board = () => {
       await axios.put(`/applications/updatestatus/${id}`, { status });
     } catch (err) {
       setApplications((list) => list.map((a) => (a._id === id ? old : a)));
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 

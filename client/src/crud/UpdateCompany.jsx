@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { errorMessage } from '../utils';
+import { errorMessage, showMessage } from '../utils';
 import PageHeader from '../components/PageHeader';
 
 const UpdateCompany = () => {
@@ -27,7 +27,7 @@ const UpdateCompany = () => {
       setWebsite(companyData.website || '');
       setNotes(companyData.notes || '');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -35,9 +35,10 @@ const UpdateCompany = () => {
     e.preventDefault();
     try {
       await axios.put(`/companies/updatecompany/${id}`, { name, industry, location, website, notes });
+      showMessage('Company updated');
       navigate('/companies');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 

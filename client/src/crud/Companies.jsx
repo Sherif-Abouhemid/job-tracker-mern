@@ -6,7 +6,8 @@ import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';
 import EmptyState from '../components/EmptyState';
 import StatusBadge, { statusDot } from '../components/StatusBadge';
-import { formatDate, initials, STATUSES, errorMessage } from '../utils';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { formatDate, initials, STATUSES, errorMessage, showMessage } from '../utils';
 
 const emptyCompany = { name: '', industry: '', location: '', website: '', notes: '' };
 
@@ -17,6 +18,7 @@ const Companies = () => {
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
   const [viewing, setViewing] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ const Companies = () => {
       const response = await axios.get('/companies/getallcompanies', { params: { search: search || undefined } });
       setCompanies(response.data.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     } finally {
       setLoaded(true);
     }
@@ -41,7 +43,7 @@ const Companies = () => {
       const response = await axios.get(`/companies/getcompany/${id}`);
       setViewing(response.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -53,8 +55,9 @@ const Companies = () => {
       setNewCompany(emptyCompany);
       setAdding(false);
       fetchCompanies();
+      showMessage('Company added');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -64,14 +67,15 @@ const Companies = () => {
   };
 
   // DELETE
-  const deleteCompany = async (company) => {
-    const ok = window.confirm(`Delete ${company.name}?`);
-    if (!ok) return;
+  const deleteCompany = async () => {
+    const company = toDelete;
+    setToDelete(null);
     try {
       await axios.delete(`/companies/deletecompany/${company._id}`);
       setCompanies(companies.filter((c) => c._id !== company._id));
+      showMessage('Company deleted');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -122,7 +126,7 @@ const Companies = () => {
                 <button onClick={() => viewCompany(company._id)} className="text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline">View details</button>
                 <div>
                   <Link to={`/companies/update/${company._id}`} className="icon-btn" title="Update"><Pencil className="w-4 h-4" /></Link>
-                  <button onClick={() => deleteCompany(company)} className="icon-btn hover:!text-rose-600" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => setToDelete(company)} className="icon-btn hover:!text-rose-600" title="Delete"><Trash2 className="w-4 h-4" /></button>
                 </div>
               </div>
             </div>
@@ -174,6 +178,14 @@ const Companies = () => {
           </div>
         )}
       </Modal>
+      <ConfirmDialog
+        open={!!toDelete}
+        title="Delete company?"
+        text={toDelete && `${toDelete.name} will be deleted.`}
+        confirmLabel="Delete"
+        onConfirm={deleteCompany}
+        onCancel={() => setToDelete(null)}
+      />
     </div>
   );
 };

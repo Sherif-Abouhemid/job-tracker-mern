@@ -5,7 +5,8 @@ import axios from 'axios';
 import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';
 import StatusBadge, { statusDot } from '../components/StatusBadge';
-import { formatDate, initials, STATUSES, errorMessage } from '../utils';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { formatDate, initials, STATUSES, errorMessage, showMessage } from '../utils';
 
 const emptyUser = { name: '', email: '', password: '', role: 'user' };
 
@@ -19,6 +20,8 @@ const Dashboard = () => {
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('users');
+  const [userToDelete, setUserToDelete] = useState(null);
+  const [applicationToDelete, setApplicationToDelete] = useState(null);
 
   useEffect(() => {
     fetchStats();
@@ -35,7 +38,7 @@ const Dashboard = () => {
       const response = await axios.get('/admin/stats');
       setStats(response.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -44,7 +47,7 @@ const Dashboard = () => {
       const response = await axios.get('/admin/getallusers', { params: { search: search || undefined } });
       setUsers(response.data.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -53,7 +56,7 @@ const Dashboard = () => {
       const response = await axios.get('/admin/getallapplications');
       setApplications(response.data.data);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -65,8 +68,9 @@ const Dashboard = () => {
       setAdding(false);
       fetchUsers();
       fetchStats();
+      showMessage('User added');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -75,28 +79,30 @@ const Dashboard = () => {
     setNewUser({ ...newUser, [name]: value });
   };
 
-  const deleteUser = async (u) => {
-    const ok = window.confirm(`${u.name} and all of their data will be deleted.`);
-    if (!ok) return;
+  const deleteUser = async () => {
+    const u = userToDelete;
+    setUserToDelete(null);
     try {
       await axios.delete(`/admin/deleteuser/${u._id}`);
       setUsers(users.filter((x) => x._id !== u._id));
+      showMessage('User deleted');
       fetchStats();
       fetchApplications();
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
-  const deleteApplication = async (a) => {
-    const ok = window.confirm(`Delete "${a.position}" by ${a.user?.name}?`);
-    if (!ok) return;
+  const deleteApplication = async () => {
+    const a = applicationToDelete;
+    setApplicationToDelete(null);
     try {
       await axios.delete(`/admin/deleteapplication/${a._id}`);
       setApplications(applications.filter((x) => x._id !== a._id));
+      showMessage('Application deleted');
       fetchStats();
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -184,7 +190,7 @@ const Dashboard = () => {
                     <td className="td hidden md:table-cell muted">{formatDate(u.createdAt)}</td>
                     <td className="td text-right whitespace-nowrap">
                       <Link to={`/admin/users/update/${u._id}`} className="icon-btn" title="Update"><Pencil className="w-4 h-4" /></Link>
-                      <button onClick={() => deleteUser(u)} disabled={u._id === me.id} className="icon-btn hover:!text-rose-600 disabled:opacity-30 disabled:pointer-events-none" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={() => setUserToDelete(u)} disabled={u._id === me.id} className="icon-btn hover:!text-rose-600 disabled:opacity-30 disabled:pointer-events-none" title="Delete"><Trash2 className="w-4 h-4" /></button>
                     </td>
                   </tr>
                 ))}
@@ -214,7 +220,7 @@ const Dashboard = () => {
                   <td className="td hidden md:table-cell muted">{a.user?.name}</td>
                   <td className="td"><StatusBadge value={a.status} /></td>
                   <td className="td text-right">
-                    <button onClick={() => deleteApplication(a)} className="icon-btn hover:!text-rose-600" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => setApplicationToDelete(a)} className="icon-btn hover:!text-rose-600" title="Delete"><Trash2 className="w-4 h-4" /></button>
                   </td>
                 </tr>
               ))}
@@ -245,6 +251,22 @@ const Dashboard = () => {
           </div>
         </form>
       </Modal>
+      <ConfirmDialog
+        open={!!userToDelete}
+        title="Delete user?"
+        text={userToDelete && `${userToDelete.name} and all of their data will be deleted.`}
+        confirmLabel="Delete"
+        onConfirm={deleteUser}
+        onCancel={() => setUserToDelete(null)}
+      />
+      <ConfirmDialog
+        open={!!applicationToDelete}
+        title="Delete application?"
+        text={applicationToDelete && `"${applicationToDelete.position}" by ${applicationToDelete.user?.name} will be deleted.`}
+        confirmLabel="Delete"
+        onConfirm={deleteApplication}
+        onCancel={() => setApplicationToDelete(null)}
+      />
     </div>
   );
 };

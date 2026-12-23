@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { errorMessage } from '../utils';
+import { errorMessage, showMessage } from '../utils';
 
 // "Continue with Google" button (Google Identity Services).
 // Google shows its own button; after the user picks an account, Google gives us a "credential"
@@ -46,7 +46,7 @@ const GoogleButton = ({ text = 'continue_with' }) => {
       axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
       navigate(response.data.user.role === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 

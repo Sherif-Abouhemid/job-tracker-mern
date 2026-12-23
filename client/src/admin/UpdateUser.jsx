@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { errorMessage } from '../utils';
+import { errorMessage, showMessage } from '../utils';
 import PageHeader from '../components/PageHeader';
 
 const UpdateUser = () => {
@@ -19,12 +19,12 @@ const UpdateUser = () => {
     try {
       const response = await axios.get('/admin/getallusers');
       const userData = response.data.data.find((u) => u._id === id);
-      if (!userData) return alert('User not found');
+      if (!userData) return showMessage('User not found', 'error');
       setName(userData.name);
       setEmail(userData.email);
       setRole(userData.role);
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 
@@ -32,9 +32,10 @@ const UpdateUser = () => {
     e.preventDefault();
     try {
       await axios.put(`/admin/updateuser/${id}`, { name, email, role });
+      showMessage('User updated');
       navigate('/admin');
     } catch (err) {
-      alert(errorMessage(err));
+      showMessage(errorMessage(err), 'error');
     }
   };
 

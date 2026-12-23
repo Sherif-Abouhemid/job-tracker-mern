@@ -33,3 +33,9 @@ export const STATUSES = ['applied', 'interview', 'offer', 'rejected'];
 // reads the error message the server sent back (for example "Please login first")
 export const errorMessage = (error) =>
   (error.response && error.response.data && error.response.data.message) || error.message;
+
+// shows a friendly message box instead of alert()
+// type is 'success' (green check mark) or 'error' (red)
+export const showMessage = (text, type = 'success') => {
+  window.dispatchEvent(new CustomEvent('show-message', { detail: { text, type } }));
+};
