@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Home, About, Login, Signup, ForgotPassword, ResetPassword, Profile, Dashboard } from "./pages"
 import { Page, Update, Board, Companies, UpdateCompany, Interviews, UpdateInterview } from "./crud"
-import { AdminDashboard, UpdateUser } from "./admin"
+import { AdminDashboard, UpdateUser, UserDetails } from "./admin"
 import PublicLayout from "./components/PublicLayout";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -34,6 +34,7 @@ const App = () => {
         <Route path="/interviews/update/:id" element={<UpdateInterview />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/admin" element={<ProtectedRoute adminOnly><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/users/:id" element={<ProtectedRoute adminOnly><UserDetails /></ProtectedRoute>} />
         <Route path="/admin/users/update/:id" element={<ProtectedRoute adminOnly><UpdateUser /></ProtectedRoute>} />
       </Route>
 

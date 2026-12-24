@@ -4,7 +4,7 @@ A full-stack web app for keeping track of the jobs you apply to: the companies, 
 
 - **Frontend:** React 19 (Vite) + Tailwind CSS 3 (brown theme + dark mode) + React Router + Axios + Lucide icons (`client/`)
 - **Backend:** Node.js + Express REST API (`server/`)
-- **Database:** MongoDB (Atlas cluster) with Mongoose, 4 collections: `users`, `companies`, `applications`, `interviews`
+- **Database:** MongoDB (Atlas cluster) with Mongoose, 5 collections: `users`, `companies`, `applications`, `interviews`, `announcements`
 - **Auth:** signup / login with hashed passwords (Node `crypto` scrypt + salt), JWT tokens, user and admin roles, forgot / reset password by email (Nodemailer)
 
 ## Features
@@ -15,7 +15,7 @@ A full-stack web app for keeping track of the jobs you apply to: the companies, 
 - Kanban board: drag applications between Applied, Interview, Offer and Rejected
 - Companies as cards with application counts, and a detail view listing every application there
 - Interviews: upcoming list with countdowns, month calendar, full table, reminders in the sidebar
-- Admin dashboard: statistics, applications by status, create / update / delete users, change roles, see and delete any application
+- Admin dashboard: statistics, applications by status, create / view / update / delete users, change roles, suspend or reactivate accounts, send reset links, see and delete any application, post announcements to all users
 - Sidebar layout, light and dark mode, responsive on mobile
 
 ## Project structure
@@ -26,7 +26,7 @@ job-tracker-mern/
 │   ├── src/
 │   │   ├── pages/          # Home, About, Login, Signup, ForgotPassword, ResetPassword, Dashboard, Profile
 │   │   ├── crud/           # Applications (Page), Board (Kanban), Companies, Interviews (+ Update pages)
-│   │   ├── admin/          # Admin Dashboard, Update User
+│   │   ├── admin/          # Admin Dashboard, Update User, User Details, Announcements
 │   │   ├── components/     # AppLayout (sidebar), PublicLayout (top bar), Modal, forms, badges, ProtectedRoute...
 │   │   ├── utils.js        # small helpers (dates, error message)
 │   │   ├── App.jsx         # routes
@@ -34,7 +34,7 @@ job-tracker-mern/
 │   │   └── main.jsx        # entry file (+ axios server address and login token)
 │   └── .env                # VITE_API_URL
 └── server/                 # Express backend
-    ├── Models/             # user, company, application, interview
+    ├── Models/             # user, company, application, interview, announcement
     ├── Controllers/        # request logic (each one checks the login token first)
     ├── Routers/            # URLs
     ├── database.js         # mongoose connection
@@ -132,10 +132,18 @@ All routes except signup, login, forgot and reset password need the header `Auth
 | GET | `/admin/stats` | Dashboard numbers (admin) |
 | POST | `/admin/createuser` | Create a user with a role (admin) |
 | GET | `/admin/getallusers?search=` | All users (admin) |
+| GET | `/admin/getuser/:id` | One user with everything they saved (admin) |
+| PUT | `/admin/suspenduser/:id` | Suspend or reactivate a user (admin) |
+| POST | `/admin/sendresetlink/:id` | Email a user a password reset link (admin) |
 | PUT | `/admin/updateuser/:id` | Update a user / change role (admin) |
 | DELETE | `/admin/deleteuser/:id` | Delete a user and their data (admin) |
 | GET | `/admin/getallapplications` | Applications of all users (admin) |
 | DELETE | `/admin/deleteapplication/:id` | Delete any application (admin) |
+| POST | `/announcements/create` | Post an announcement (admin) |
+| GET | `/announcements/getallannouncements` | All announcements (admin) |
+| GET | `/announcements/getactive` | Active announcements, shown as a banner (any logged-in user) |
+| PUT | `/announcements/updateannouncement/:id` | Edit, show or hide an announcement (admin) |
+| DELETE | `/announcements/deleteannouncement/:id` | Delete an announcement (admin) |
 
 ## Testing with Postman
 

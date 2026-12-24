@@ -7,6 +7,7 @@ import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
 import axios from 'axios';
 import { daysUntil, initials } from '../utils';
+import AnnouncementBanner from './AnnouncementBanner';
 
 // sidebar layout for logged in users
 const AppLayout = () => {
@@ -120,6 +121,7 @@ const AppLayout = () => {
       </header>
 
       <main className="p-4 md:p-8 max-w-7xl mx-auto">
+        <AnnouncementBanner />
         <Outlet />
       </main>
     </div>

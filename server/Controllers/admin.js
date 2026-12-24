@@ -2,10 +2,10 @@ const User = require('../Models/user');
 const Company = require('../Models/company');
 const Application = require('../Models/application');
 const Interview = require('../Models/interview');
-const { getLoggedInUser, deleteUserAndData, userInfo, hashPassword } = require('./user');
+const { getLoggedInUser, deleteUserAndData, userInfo, hashPassword, sendResetLink } = require('./user');
 const { escapeRegex } = require('./company');
 
-// numbers, charts and lists for the admin dashboard
+// numbers for the cards and the status chart on the admin dashboard
 const getStats = async (req, res) => {
   try {
     const loggedInUser = await getLoggedInUser(req);
@@ -24,47 +24,7 @@ const getStats = async (req, res) => {
       rejected: await Application.countDocuments({ status: 'rejected' }),
     };
 
-    // the last 8 weeks: new users (by sign-up date) and applications (by the date they were sent)
-    const now = new Date();
-    const oneWeek = 7 * 24 * 60 * 60 * 1000;
-    const weeks = [];
-    for (let i = 7; i >= 0; i--) {
-      const end = new Date(now.getTime() - i * oneWeek);
-      const start = new Date(end.getTime() - oneWeek);
-      weeks.push({
-        start,
-        signups: await User.countDocuments({ createdAt: { $gte: start, $lt: end } }),
-        applications: await Application.countDocuments({ appliedDate: { $gte: start, $lt: end } }),
-      });
-    }
-
-    // interviews in the next 7 days, from every user
-    const interviewsThisWeek = await Interview.countDocuments({ date: { $gte: now, $lt: new Date(now.getTime() + oneWeek) } });
-
-    // the companies with the most applications (the same name from different users counts together)
-    const allApplications = await Application.find().populate('company', 'name').select('company');
-    const companyCounts = {};
-    for (const application of allApplications) {
-      const name = application.company ? application.company.name : 'Unknown';
-      companyCounts[name] = (companyCounts[name] || 0) + 1;
-    }
-    const topCompanies = Object.keys(companyCounts)
-      .map((name) => ({ name, count: companyCounts[name] }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-
-    // the next 5 interviews and the 5 newest users
-    const upcomingInterviews = await Interview.find({ date: { $gte: now } })
-      .sort({ date: 1 })
-      .limit(5)
-      .populate('user', 'name')
-      .populate({ path: 'application', select: 'position company', populate: { path: 'company', select: 'name' } });
-    const newestUsers = await User.find().select('name email role createdAt').sort({ createdAt: -1 }).limit(5);
-
-    return res.status(200).json({
-      users, companies, applications, interviews, status,
-      weeks, interviewsThisWeek, topCompanies, upcomingInterviews, newestUsers,
-    });
+    return res.status(200).json({ users, companies, applications, interviews, status });
   } catch (error) {
     console.log(error.message);
     res.status(500).send({ message: error.message });
@@ -120,6 +80,88 @@ const getAllUsers = async (req, res) => {
     }
 
     return res.status(200).json({ count: data.length, data });
+  } catch (error) {
+    console.log(error.message);
+    res.status(500).send({ message: error.message });
+  }
+};
+
+// READ ONE user with everything they saved (the "View user" page)
+const getUser = async (req, res) => {
+  try {
+    const loggedInUser = await getLoggedInUser(req);
+    if (!loggedInUser || loggedInUser.role !== 'admin') {
+      return res.status(403).send({ message: 'Admins only' });
+    }
+    const { id } = req.params;
+    const user = await User.findById(id).select('-password -resetToken -resetTokenExpires');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const applications = await Application.find({ user: id }).populate('company', 'name').sort({ appliedDate: -1 });
+    const companies = await Company.find({ user: id }).sort({ name: 1 });
+    const interviews = await Interview.find({ user: id })
+      .populate({ path: 'application', select: 'position company', populate: { path: 'company', select: 'name' } })
+      .sort({ date: -1 });
+
+    return res.status(200).json({ user, applications, companies, interviews });
+  } catch (error) {
+    console.log(error.message);
+    res.status(500).send({ message: error.message });
+  }
+};
+
+// SUSPEND or REACTIVATE a user (a suspended user cannot log in, but their data is kept)
+const suspendUser = async (req, res) => {
+  try {
+    const loggedInUser = await getLoggedInUser(req);
+    if (!loggedInUser || loggedInUser.role !== 'admin') {
+      return res.status(403).send({ message: 'Admins only' });
+    }
+    const { id } = req.params;
+    if (String(loggedInUser._id) === id) {
+      return res.status(400).send({ message: 'You cannot suspend yourself' });
+    }
+    const user = await User.findById(id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    user.active = user.active === false; // flip: active -> suspended, suspended -> active
+    await user.save();
+
+    return res.status(200).send({
+      message: user.active ? 'User reactivated' : 'User suspended',
+      active: user.active,
+    });
+  } catch (error) {
+    console.log(error.message);
+    res.status(500).send({ message: error.message });
+  }
+};
+
+// SEND a password reset link to a user (for someone who is locked out)
+const sendUserResetLink = async (req, res) => {
+  try {
+    const loggedInUser = await getLoggedInUser(req);
+    if (!loggedInUser || loggedInUser.role !== 'admin') {
+      return res.status(403).send({ message: 'Admins only' });
+    }
+    const user = await User.findById(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const { sent, resetUrl } = await sendResetLink(user);
+    if (!sent) {
+      // no SMTP settings in .env: give the admin the link to pass on
+      return res.status(200).send({ message: `Email is not set up, so here is the link for ${user.email}`, devResetUrl: resetUrl });
+    }
+    return res.status(200).send({ message: `Reset link sent to ${user.email}` });
   } catch (error) {
     console.log(error.message);
     res.status(500).send({ message: error.message });
@@ -228,6 +270,9 @@ module.exports = {
   getStats,
   createUser,
   getAllUsers,
+  getUser,
+  suspendUser,
+  sendUserResetLink,
   updateUser,
   deleteUser,
   getAllApplications,

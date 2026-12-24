@@ -8,6 +8,7 @@ const companyRouter = require("./Routers/company");
 const applicationRouter = require("./Routers/application");
 const interviewRouter = require("./Routers/interview");
 const adminRouter = require("./Routers/admin");
+const announcementRouter = require("./Routers/announcement");
 const port = process.env.PORT || 4000;
 
 app.use(cors());
@@ -31,6 +32,7 @@ app.use("/companies", companyRouter);
 app.use("/applications", applicationRouter);
 app.use("/interviews", interviewRouter);
 app.use("/admin", adminRouter);
+app.use("/announcements", announcementRouter);
 app.get("/", (req, res) => {
   res.send("Job Application Tracker API is running....");
 });

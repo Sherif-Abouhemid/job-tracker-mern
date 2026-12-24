@@ -46,6 +46,10 @@
     {
       "key": "resetToken",
       "value": ""
+    },
+    {
+      "key": "announcementId",
+      "value": ""
     }
   ],
   "item": [
@@ -897,6 +901,60 @@
           }
         },
         {
+          "name": "View user (details + saved data)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/getuser/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "getuser",
+                "{{userId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suspend user (run again to reactivate)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/suspenduser/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "suspenduser",
+                "{{userId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send reset link to user",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sendresetlink/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sendresetlink",
+                "{{userId}}"
+              ]
+            }
+          }
+        },
+        {
           "name": "Delete user",
           "request": {
             "method": "DELETE",
@@ -956,6 +1014,137 @@
                 "admin",
                 "deleteapplication",
                 "{{anyApplicationId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Announcements (admin)",
+      "item": [
+        {
+          "name": "Create announcement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/announcements/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements",
+                "create"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Planned maintenance\",\n  \"message\": \"The site will be down tonight from 2 to 3 AM.\",\n  \"type\": \"warning\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set('announcementId', pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all announcements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/announcements/getallannouncements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements",
+                "getallannouncements"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get active announcements (any user)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/announcements/getactive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements",
+                "getactive"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update announcement",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/announcements/updateannouncement/{{announcementId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements",
+                "updateannouncement",
+                "{{announcementId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Planned maintenance\",\n  \"message\": \"Moved to tomorrow night.\",\n  \"type\": \"info\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete announcement",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/announcements/deleteannouncement/{{announcementId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "announcements",
+                "deleteannouncement",
+                "{{announcementId}}"
               ]
             }
           }

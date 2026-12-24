@@ -22,6 +22,11 @@ const UserSchema = new mongoose.Schema({
         enum: ["user", "admin"],
         default: "user",
     },
+    // false when an admin suspends the account (the user cannot log in)
+    active: {
+        type: Boolean,
+        default: true,
+    },
     // the Google account id, for users who log in with Google
     googleId: {
         type: String,

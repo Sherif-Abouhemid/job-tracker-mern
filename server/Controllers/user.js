@@ -33,7 +33,10 @@ const getLoggedInUser = async (req) => {
   try {
     const token = req.headers.authorization.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    return await User.findById(decoded.id);
+    const user = await User.findById(decoded.id);
+    // a suspended user counts as logged out
+    if (user && user.active === false) return null;
+    return user;
   } catch (error) {
     return null;
   }
@@ -106,6 +109,9 @@ const login = async (req, res) => {
 
     if (!user || !checkPassword(req.body.password, user.password)) {
       return res.status(401).send({ message: 'Invalid email or password' });
+    }
+    if (user.active === false) {
+      return res.status(403).send({ message: 'Your account has been suspended. Please contact the admin.' });
     }
 
     return res.status(200).send({
@@ -227,6 +233,8 @@ const googleLogin = async (req, res) => {
         password: hashPassword(crypto.randomBytes(32).toString('hex')),
         googleId: google.sub,
       });
+    } else if (user.active === false) {
+      return res.status(403).send({ message: 'Your account has been suspended. Please contact the admin.' });
     } else if (!user.googleId) {
       // the email already has an account: link it to Google
       user.googleId = google.sub;
@@ -245,6 +253,26 @@ const googleLogin = async (req, res) => {
 };
 
 // FORGOT PASSWORD: makes a one-time reset link that works for 15 minutes
+// makes a one-time reset link (works for 15 minutes) and emails it to the user
+// also used by the admin's "Send reset link" button
+const sendResetLink = async (user) => {
+  const token = crypto.randomBytes(32).toString('hex');
+  user.resetToken = crypto.createHash('sha256').update(token).digest('hex');
+  user.resetTokenExpires = Date.now() + 15 * 60 * 1000;
+  await user.save();
+
+  const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password/${token}`;
+  const sent = await sendEmail(
+    user.email,
+    'Reset your jobtracker password',
+    `<p>Hi ${user.name},</p>
+     <p>Click the link below to choose a new password. It works for 15 minutes.</p>
+     <p><a href="${resetUrl}">${resetUrl}</a></p>
+     <p>If you did not ask for this, you can ignore this email.</p>`
+  );
+  return { sent, resetUrl };
+};
+
 const forgotPassword = async (req, res) => {
   try {
     if (!req.body.email) {
@@ -259,21 +287,7 @@ const forgotPassword = async (req, res) => {
       return res.status(200).send({ message });
     }
 
-    const token = crypto.randomBytes(32).toString('hex');
-    user.resetToken = crypto.createHash('sha256').update(token).digest('hex');
-    user.resetTokenExpires = Date.now() + 15 * 60 * 1000;
-    await user.save();
-
-    const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password/${token}`;
-
-    const sent = await sendEmail(
-      user.email,
-      'Reset your jobtracker password',
-      `<p>Hi ${user.name},</p>
-       <p>Click the link below to choose a new password. It works for 15 minutes.</p>
-       <p><a href="${resetUrl}">${resetUrl}</a></p>
-       <p>If you did not ask for this, you can ignore this email.</p>`
-    );
+    const { sent, resetUrl } = await sendResetLink(user);
 
     if (!sent) {
       // no SMTP settings in .env (development): show the link instead of emailing it
@@ -374,6 +388,7 @@ const getDashboard = async (req, res) => {
 };
 
 module.exports = {
+  sendResetLink,
   signup,
   forgotPassword,
   resetPassword,

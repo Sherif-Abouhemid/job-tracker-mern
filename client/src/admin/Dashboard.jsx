@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Building2, Briefcase, CalendarDays, Search, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Users, Building2, Briefcase, CalendarDays, Search, Pencil, Trash2, UserPlus, Eye, Ban, UserCheck, KeyRound } from 'lucide-react';
 import axios from 'axios';
 import PageHeader from '../components/PageHeader';
 import Select from '../components/Select';
 import Modal from '../components/Modal';
 import StatusBadge, { statusDot } from '../components/StatusBadge';
 import ConfirmDialog from '../components/ConfirmDialog';
-import MiniBarChart from '../components/MiniBarChart';
-import { formatDate, formatDateTime, relativeDay, initials, STATUSES, errorMessage, showMessage, handleInvalid } from '../utils';
+import Announcements from './Announcements';
+import { formatDate, initials, STATUSES, errorMessage, showMessage, handleInvalid } from '../utils';
 
 const emptyUser = { name: '', email: '', password: '', role: 'user' };
 
@@ -24,6 +24,7 @@ const Dashboard = () => {
   const [tab, setTab] = useState('users');
   const [userToDelete, setUserToDelete] = useState(null);
   const [applicationToDelete, setApplicationToDelete] = useState(null);
+  const [userToSuspend, setUserToSuspend] = useState(null);
 
   useEffect(() => {
     fetchStats();
@@ -95,6 +96,34 @@ const Dashboard = () => {
     }
   };
 
+  // suspend or reactivate a user (a suspended user cannot log in)
+  const suspendUser = async (u) => {
+    setUserToSuspend(null);
+    try {
+      const response = await axios.put(`/admin/suspenduser/${u._id}`);
+      setUsers(users.map((x) => (x._id === u._id ? { ...x, active: response.data.active } : x)));
+      showMessage(response.data.message);
+    } catch (err) {
+      showMessage(errorMessage(err), 'error');
+    }
+  };
+
+  // email a user a password reset link
+  const sendResetLink = async (u) => {
+    try {
+      const response = await axios.post(`/admin/sendresetlink/${u._id}`);
+      if (response.data.devResetUrl) {
+        // no email set up: copy the link so the admin can pass it on
+        await navigator.clipboard.writeText(response.data.devResetUrl).catch(() => {});
+        showMessage(`Email is not set up, so the reset link was copied. Send it to ${u.email}.`);
+      } else {
+        showMessage(response.data.message);
+      }
+    } catch (err) {
+      showMessage(errorMessage(err), 'error');
+    }
+  };
+
   const deleteApplication = async () => {
     const a = applicationToDelete;
     setApplicationToDelete(null);
@@ -108,20 +137,15 @@ const Dashboard = () => {
     }
   };
 
-  // numbers for the four cards at the top
   const cards = stats
     ? [
-        { label: 'Users', value: stats.users, icon: Users, note: `+${stats.weeks[7].signups} this week` },
-        { label: 'Companies', value: stats.companies, icon: Building2, note: 'saved by all users' },
-        { label: 'Applications', value: stats.applications, icon: Briefcase, note: `+${stats.weeks[7].applications} this week` },
-        { label: 'Interviews', value: stats.interviews, icon: CalendarDays, note: `${stats.interviewsThisWeek} in the next 7 days` },
+        { label: 'Users', value: stats.users, icon: Users },
+        { label: 'Companies', value: stats.companies, icon: Building2 },
+        { label: 'Applications', value: stats.applications, icon: Briefcase },
+        { label: 'Interviews', value: stats.interviews, icon: CalendarDays },
       ]
     : [];
-
-  // week labels like "14 Dec" for the two charts
-  const weekLabel = (date) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  const percent = (part) => (stats && stats.applications ? Math.round((part / stats.applications) * 100) : 0);
-  const maxCompany = stats && stats.topCompanies.length ? stats.topCompanies[0].count : 1;
+  const maxStatus = stats ? Math.max(1, ...Object.values(stats.status)) : 1;
 
   return (
     <div>
@@ -129,126 +153,39 @@ const Dashboard = () => {
         <button onClick={() => setAdding(true)} className="btn-primary"><UserPlus className="w-4 h-4" /> Create user</button>
       </PageHeader>
 
-      {/* 1. the four numbers */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {cards.map(({ label, value, icon: Icon, note }) => (
+        {cards.map(({ label, value, icon: Icon }) => (
           <div key={label} className="card p-5">
             <div className="flex items-center justify-between">
               <p className="muted text-sm">{label}</p>
-              <span className="w-9 h-9 rounded-lg bg-brand-50 dark:bg-night-800 flex items-center justify-center">
-                <Icon className="w-5 h-5 text-brand-600 dark:text-brand-300" />
-              </span>
+              <Icon className="w-5 h-5 text-brand-600 dark:text-brand-400" />
             </div>
             <p className="text-3xl font-bold mt-2">{value}</p>
-            <p className="muted text-xs mt-1">{note}</p>
           </div>
         ))}
       </div>
 
       {stats && (
-        <>
-          {/* 2. activity over time + the status pipeline */}
-          <div className="grid lg:grid-cols-3 gap-4 mb-6">
-            <div className="card p-5 lg:col-span-2">
-              <h2 className="font-semibold">Activity</h2>
-              <p className="muted text-sm mb-5">The last 8 weeks, for the whole platform.</p>
-              <div className="grid sm:grid-cols-2 gap-8">
-                <MiniBarChart title="New users" unit="new users" data={stats.weeks.map((w) => ({ label: weekLabel(w.start), value: w.signups }))} />
-                <MiniBarChart title="Applications sent" unit="applications" data={stats.weeks.map((w) => ({ label: weekLabel(w.start), value: w.applications }))} />
-              </div>
-            </div>
-
-            <div className="card p-5">
-              <h2 className="font-semibold">Pipeline</h2>
-              <p className="muted text-sm mb-4">Where all {stats.applications} applications are now.</p>
-              <div className="grid grid-cols-2 gap-3 mb-5">
-                <div className="rounded-lg bg-stone-50 dark:bg-night-800 p-3">
-                  <p className="text-2xl font-bold">{percent(stats.status.interview + stats.status.offer)}%</p>
-                  <p className="muted text-xs">reached an interview</p>
+        <div className="card p-5 mb-6">
+          <h2 className="font-semibold mb-4">Applications by status (all users)</h2>
+          <div className="space-y-3">
+            {STATUSES.map((name) => (
+              <div key={name} className="flex items-center gap-3">
+                <span className="w-24 capitalize text-sm">{name}</span>
+                <div className="flex-1 bg-stone-100 dark:bg-night-700 rounded-full h-3">
+                  <div className={`${statusDot[name]} h-3 rounded-full`} style={{ width: `${(stats.status[name] / maxStatus) * 100}%` }} />
                 </div>
-                <div className="rounded-lg bg-stone-50 dark:bg-night-800 p-3">
-                  <p className="text-2xl font-bold">{percent(stats.status.offer)}%</p>
-                  <p className="muted text-xs">got an offer</p>
-                </div>
+                <span className="w-8 text-right font-semibold text-sm">{stats.status[name]}</span>
               </div>
-              <div className="space-y-3">
-                {STATUSES.map((name) => (
-                  <div key={name}>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="flex items-center gap-2 capitalize"><span className={`w-2.5 h-2.5 rounded-full ${statusDot[name]}`} />{name}</span>
-                      <span><b>{stats.status[name]}</b> <span className="muted">· {percent(stats.status[name])}%</span></span>
-                    </div>
-                    <div className="bg-stone-100 dark:bg-night-700 rounded-full h-2">
-                      <div className={`${statusDot[name]} h-2 rounded-full`} style={{ width: `${percent(stats.status[name])}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
-
-          {/* 3. three short lists */}
-          <div className="grid lg:grid-cols-3 gap-4 mb-8">
-            <div className="card p-5">
-              <h2 className="font-semibold mb-4">Top companies</h2>
-              {stats.topCompanies.length === 0 && <p className="muted text-sm">No applications yet.</p>}
-              <div className="space-y-3">
-                {stats.topCompanies.map((c) => (
-                  <div key={c.name}>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="truncate">{c.name}</span>
-                      <b>{c.count}</b>
-                    </div>
-                    <div className="bg-stone-100 dark:bg-night-700 rounded-full h-1.5">
-                      <div className="bg-brand-500 dark:bg-brand-400 h-1.5 rounded-full" style={{ width: `${(c.count / maxCompany) * 100}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="card p-5">
-              <h2 className="font-semibold mb-4">Upcoming interviews</h2>
-              {stats.upcomingInterviews.length === 0 && <p className="muted text-sm">No interviews coming up.</p>}
-              <ul className="space-y-3">
-                {stats.upcomingInterviews.map((i) => (
-                  <li key={i._id} className="flex items-center gap-3">
-                    <span className="w-11 h-11 rounded-lg bg-brand-50 dark:bg-night-800 flex flex-col items-center justify-center shrink-0 leading-none">
-                      <span className="text-sm font-bold text-brand-700 dark:text-brand-200">{new Date(i.date).getDate()}</span>
-                      <span className="text-[10px] uppercase muted mt-0.5">{new Date(i.date).toLocaleDateString('en-GB', { month: 'short' })}</span>
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium truncate">{i.round} · {i.application?.company?.name}</span>
-                      <span className="block muted text-xs truncate">{i.user?.name} · {formatDateTime(i.date)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="card p-5">
-              <h2 className="font-semibold mb-4">Newest users</h2>
-              <ul className="space-y-3">
-                {stats.newestUsers.map((u) => (
-                  <li key={u._id} className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-full bg-brand-100 text-brand-800 dark:bg-night-700 dark:text-brand-200 text-xs font-semibold flex items-center justify-center shrink-0">{initials(u.name)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium truncate">{u.name}</span>
-                      <span className="block muted text-xs truncate">{u.email}</span>
-                    </span>
-                    <span className="muted text-xs whitespace-nowrap">{relativeDay(u.createdAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </>
+        </div>
       )}
 
-      {/* 4. manage users and all applications (CRUD) */}
       <div className="flex gap-2 mb-4">
         <button onClick={() => setTab('users')} className={tab === 'users' ? 'chip-on' : 'chip-off'}>Manage users ({users.length})</button>
         <button onClick={() => setTab('applications')} className={tab === 'applications' ? 'chip-on' : 'chip-off'}>All applications ({applications.length})</button>
+        <button onClick={() => setTab('announcements')} className={tab === 'announcements' ? 'chip-on' : 'chip-off'}>Announcements</button>
       </div>
 
       {tab === 'users' && (
@@ -263,6 +200,7 @@ const Dashboard = () => {
                 <tr>
                   <th className="th">User</th>
                   <th className="th">Role</th>
+                  <th className="th hidden lg:table-cell">Status</th>
                   <th className="th hidden sm:table-cell">Applications</th>
                   <th className="th hidden md:table-cell">Joined</th>
                   <th className="th text-right">Actions</th>
@@ -281,9 +219,15 @@ const Dashboard = () => {
                       </div>
                     </td>
                     <td className="td"><StatusBadge value={u.role} /></td>
+                    <td className="td hidden lg:table-cell"><StatusBadge value={u.active === false ? 'suspended' : 'active'} /></td>
                     <td className="td hidden sm:table-cell">{u.applications}</td>
                     <td className="td hidden md:table-cell muted">{formatDate(u.createdAt)}</td>
                     <td className="td text-right whitespace-nowrap">
+                      <Link to={`/admin/users/${u._id}`} className="icon-btn" title="View"><Eye className="w-4 h-4" /></Link>
+                      <button onClick={() => sendResetLink(u)} className="icon-btn" title="Send reset link"><KeyRound className="w-4 h-4" /></button>
+                      {u._id !== me.id && (u.active === false
+                        ? <button onClick={() => suspendUser(u)} className="icon-btn hover:!text-emerald-600" title="Reactivate"><UserCheck className="w-4 h-4" /></button>
+                        : <button onClick={() => setUserToSuspend(u)} className="icon-btn hover:!text-rose-600" title="Suspend"><Ban className="w-4 h-4" /></button>)}
                       <Link to={`/admin/users/update/${u._id}`} className="icon-btn" title="Update"><Pencil className="w-4 h-4" /></Link>
                       <button onClick={() => setUserToDelete(u)} disabled={u._id === me.id} className="icon-btn hover:!text-rose-600 disabled:opacity-30 disabled:pointer-events-none" title="Delete"><Trash2 className="w-4 h-4" /></button>
                     </td>
@@ -327,6 +271,8 @@ const Dashboard = () => {
         </div>
       )}
 
+      {tab === 'announcements' && <Announcements />}
+
       <Modal open={adding} title="Create user" onClose={() => setAdding(false)}>
         <form onSubmit={addUser} onInvalidCapture={handleInvalid}>
           <label className="label">Name</label>
@@ -358,6 +304,14 @@ const Dashboard = () => {
         confirmLabel="Delete"
         onConfirm={deleteApplication}
         onCancel={() => setApplicationToDelete(null)}
+      />
+      <ConfirmDialog
+        open={!!userToSuspend}
+        title="Suspend user?"
+        text={userToSuspend && `${userToSuspend.name} will not be able to log in until you reactivate them. Their data is kept.`}
+        confirmLabel="Suspend"
+        onConfirm={() => suspendUser(userToSuspend)}
+        onCancel={() => setUserToSuspend(null)}
       />
     </div>
   );
